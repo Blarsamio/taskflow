@@ -28,6 +28,7 @@ class ApplicationController < ActionController::Base
   end
 
   def skip_pundit?
-    devise_controller? || params[:controller] =~ /(^(rails_)?admin)|(^pages$)/
+    # Skip Pundit for Rails internal controllers and specific controllers
+    params[:controller] =~ /(^(rails_)?admin)|(^pages$)|(^sessions$)|(^passwords$)/
   end
 end

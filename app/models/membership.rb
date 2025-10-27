@@ -22,5 +22,5 @@ class Membership < ApplicationRecord
   enum role: { member: "member", admin: "admin" }
 
   validates :role, presence: true
-  vaildates :user_id, uniqueness: { scope: :team_id }
+  validates :user_id, uniqueness: { scope: :team_id }, message: "is already a member of this team"
 end

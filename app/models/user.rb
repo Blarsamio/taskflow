@@ -44,6 +44,10 @@ class User < ApplicationRecord
 
   def create_personal_team
     team = teams.create!(name: "#{name}'s Team", slug: "#{name.parameterize}-#{SecureRandom.hex(3)}")
-    memberships.find_by(team: team).update!(role: "admin")
+    # When creating a team through the association, a membership is automatically created
+    # We need to ensure it has the admin role
+    memberships.find_or_create_by!(team: team) do |membership|
+      membership.role = "admin"
+    end
   end
 end

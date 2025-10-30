@@ -16,12 +16,13 @@ class TeamsController < ApplicationController
   end
 
   def create
-    @team = Team.new(team_params)
-    authorize @team
-    if @team.save
-      @team.memberships.create!(user: Current.user, role: "admin")
-      redirect_to @team, notice: "Team created successfully."
+    creator = Teams::Creator.new(team_params: team_params, creator: Current.user)
+    authorize(Team.new)
+    if creator.call
+      @team = creator.team
+      redirect_to @team, notice: "Team created!"
     else
+      @team = creator.team
       render :new, status: :unprocessable_entity
     end
   end

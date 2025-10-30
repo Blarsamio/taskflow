@@ -10,7 +10,7 @@ class ProjectsController < ApplicationController
   def show
     authorize @project
     @tasks = @project.tasks.order(position: :asc)
-    @suggestions = Rails.cache.read("project_#{@project.id}_suggestions")
+    @suggestions = Rails.cache.read("project_#{@project.id}_ai_suggestions")
   end
 
   def new
@@ -45,19 +45,29 @@ class ProjectsController < ApplicationController
 
   def archive
     authorize @project
-    @project.update(archived: !@project.archived)
-    redirect_to team_projects_path(@team), notice: "Project #{@project.archived? ? 'archived' : 'unarchived'} successfully."
+
+    if Projects::Archiver.new(project: @project).call
+      redirect_to team_projects_path(@team), notice: "Project #{@project.archived? ? 'archived' : 'unarchived'} successfully."
+    else
+      redirect_to team_projects_path(@team), alert: "Project could not be archived."
+    end
   end
 
   def generate_suggestions
     @project = @team.projects.find(params[:project_id])
     authorize @project, :show?
 
-    AiTaskSuggestionJob.perform_later(@project.id)
-
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.append("notifications", partial: "shared/notification", locals: { message: "Generating suggestions..." }) }
-      format.html { redirect_to team_project_path(@team, @project), notice: "Generating suggestions..." }
+    generator = Projects::SuggestionGenerator.new(project: @project)
+    if generator.call
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: turbo_stream.append("notifications", partial: "shared/notification", locals: { message: "Generating suggestions..." }) }
+        format.html { redirect_to team_project_path(@team, @project), notice: "Generating suggestions..." }
+      end
+    else
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: turbo_stream.append("notifications", partial: "shared/notification", locals: { message: "Generating suggestions..." }) }
+        format.html { redirect_to team_project_path(@team, @project), alert: "Couldn't generate suggestions." }
+      end
     end
   end
 

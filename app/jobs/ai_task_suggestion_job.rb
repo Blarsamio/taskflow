@@ -7,12 +7,11 @@ class AiTaskSuggestionJob < ApplicationJob
     sleep 2 # Simulate long-running task
     suggestions = generate_suggestions(project)
     Rails.cache.write("project_#{project_id}_ai_suggestions", suggestions, expires_in: 1.hour)
+    ActionCable.server.broadcast("project_#{project_id}", {
+      type: "suggestions_ready",
+      suggestions: suggestions
+    })
   end
-
-  ActionCable.server.broadcast("project_#{project_id}", {
-    type: "suggestions_ready",
-    suggestions: suggestions
-  })
 
   private
 
